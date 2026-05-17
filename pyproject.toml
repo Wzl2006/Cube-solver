@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cube-solver"
+version = "1.0.0a1"
+description = "PySide6 desktop Rubik's Cube solver with animated playback."
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+  "numpy>=2.0,<3.0",
+  "PySide6>=6.8,<7.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0,<9.0",
+  "pytest-qt>=4.4,<5.0",
+]
+
+[project.scripts]
+cube-solver = "cube_solver.app:main"
+cube-generate-pruning = "cube_solver.solver:generate_default_pruning_tables"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
