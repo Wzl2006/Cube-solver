@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .domain import CubeState
-from .human_actions import extract_move_notations
-from .human_stage_splitter import is_f2l_solved
+from ..core.domain import CubeState
+from ..human.actions import extract_move_notations
+from ..human.stage_splitter import is_f2l_solved
 from .reference_cube import B, D, F, L, R, U, ReferenceCube, normalize_reference_cube_orientation
 
 

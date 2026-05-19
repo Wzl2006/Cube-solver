@@ -3,13 +3,13 @@ from __future__ import annotations
 from threading import Event
 from time import perf_counter
 
-from .domain import CubeState
-from .human_actions import convert_tokens_to_playback_moves as _convert_tokens_to_playback_moves
-from .human_ir import HumanAlgorithmLine, HumanMoveToken, HumanSolveResult, HumanSolveStage
-from .human_stage_splitter import build_playback_states, is_f2l_solved, is_oll_solved, is_pll_solved
-from .cross_solver import solve_cross
-from .f2l_solver import solve_f2l
-from .top_layer_id import build_oll_algorithm, build_pll_algorithm
+from ..core.domain import CubeState
+from ..solvers.cross import solve_cross
+from ..solvers.f2l import solve_f2l
+from ..solvers.top_layer_id import build_oll_algorithm, build_pll_algorithm
+from .actions import convert_tokens_to_playback_moves
+from .ir import HumanAlgorithmLine, HumanMoveToken, HumanSolveResult, HumanSolveStage
+from .stage_splitter import build_playback_states, is_f2l_solved, is_oll_solved, is_pll_solved
 
 
 STAGE_GOALS_ZH = {
@@ -24,6 +24,20 @@ STAGE_RECOGNITION_HINTS_ZH = {
     "F2L": "观察前两层是否已经完整，顶层是否只剩最后一层待处理。",
     "OLL": "观察顶面颜色是否已经统一，不要求块位置已经正确。",
     "PLL": "观察顶面颜色已统一后，是否只剩最后一层块位互换。",
+}
+
+STAGE_RECOGNITION_BASIS_ZH = {
+    "Cross": "主要看底层四条棱的颜色是否同时对齐到底面与对应侧面中心。",
+    "F2L": "主要看每一对角棱是否被配成 pair，并且是否落进正确槽位。",
+    "OLL": "主要看顶面朝向图案是否已经统一，而不是块位是否已经归位。",
+    "PLL": "主要看顶层块位是否完成置换，通常顶面颜色此时已经统一。",
+}
+
+STAGE_TERMINOLOGY_HINT_ZH = {
+    "Cross": "底棱就是底层边块，十字完成时四条底棱颜色都要和侧面中心对齐。",
+    "F2L": "pair 指一对角棱，槽位指四个前两层插入位置。",
+    "OLL": "OLL 关注顶层朝向，不要求块位已经正确。",
+    "PLL": "PLL 关注最后一层块位置换，AUF 通常指顶层补对齐。",
 }
 
 STAGE_TAGS = {
@@ -44,11 +58,13 @@ def _build_line(
     line_kind: str = "algorithm",
     line_tags: tuple[str, ...] = (),
 ) -> HumanAlgorithmLine:
+    tokens = tuple(HumanMoveToken(notation=notation, is_animatable=True) for notation in playback_notations)
+    playback_moves, unsupported_tokens = convert_tokens_to_playback_moves(tokens)
     return HumanAlgorithmLine(
         text=text,
-        tokens=tuple(HumanMoveToken(notation=notation, is_animatable=True) for notation in playback_notations),
-        playback_notations=playback_notations,
-        unsupported_tokens=(),
+        tokens=tokens,
+        playback_notations=playback_moves,
+        unsupported_tokens=unsupported_tokens,
         start_step=start_step,
         end_step=end_step,
         source_text=source_text or text,
@@ -101,6 +117,8 @@ def _build_local_human_stages(cube_state: CubeState) -> tuple[HumanSolveStage, .
         stage_key="Cross",
         goal_zh=STAGE_GOALS_ZH["Cross"],
         recognition_hint=STAGE_RECOGNITION_HINTS_ZH["Cross"],
+        recognition_basis_zh=STAGE_RECOGNITION_BASIS_ZH["Cross"],
+        terminology_hint_zh=STAGE_TERMINOLOGY_HINT_ZH["Cross"],
         teaching_tags=STAGE_TAGS["Cross"],
         case_tags=("cross", cross.case_id.lower().replace(" ", "-")),
         start_step=cross_line.start_step,
@@ -140,6 +158,8 @@ def _build_local_human_stages(cube_state: CubeState) -> tuple[HumanSolveStage, .
         stage_key="F2L",
         goal_zh=STAGE_GOALS_ZH["F2L"],
         recognition_hint=STAGE_RECOGNITION_HINTS_ZH["F2L"],
+        recognition_basis_zh=STAGE_RECOGNITION_BASIS_ZH["F2L"],
+        terminology_hint_zh=STAGE_TERMINOLOGY_HINT_ZH["F2L"],
         teaching_tags=STAGE_TAGS["F2L"],
         case_tags=("f2l", "f2l-4-step-local"),
         start_step=cross_stage.end_step,
@@ -171,6 +191,8 @@ def _build_local_human_stages(cube_state: CubeState) -> tuple[HumanSolveStage, .
         stage_key="OLL",
         goal_zh=STAGE_GOALS_ZH["OLL"],
         recognition_hint=STAGE_RECOGNITION_HINTS_ZH["OLL"],
+        recognition_basis_zh=STAGE_RECOGNITION_BASIS_ZH["OLL"],
+        terminology_hint_zh=STAGE_TERMINOLOGY_HINT_ZH["OLL"],
         teaching_tags=STAGE_TAGS["OLL"],
         case_tags=("oll", oll.case_id.lower().replace(" ", "-")),
         start_step=oll_line.start_step,
@@ -205,6 +227,8 @@ def _build_local_human_stages(cube_state: CubeState) -> tuple[HumanSolveStage, .
         stage_key="PLL",
         goal_zh=STAGE_GOALS_ZH["PLL"],
         recognition_hint=STAGE_RECOGNITION_HINTS_ZH["PLL"],
+        recognition_basis_zh=STAGE_RECOGNITION_BASIS_ZH["PLL"],
+        terminology_hint_zh=STAGE_TERMINOLOGY_HINT_ZH["PLL"],
         teaching_tags=STAGE_TAGS["PLL"],
         case_tags=("pll", pll.case_id.lower().replace(" ", "-")),
         start_step=pll_line.start_step,
@@ -223,6 +247,12 @@ def _build_local_human_stages(cube_state: CubeState) -> tuple[HumanSolveStage, .
         local_matches_reference=None,
     )
     return (cross_stage, f2l_stage, oll_stage, pll_stage)
+
+
+def _convert_tokens_to_playback_moves(tokens: tuple[HumanMoveToken, ...]) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    return convert_tokens_to_playback_moves(tokens)
+
+
 def solve_with_human_method(
     cube_state: CubeState,
     cancel_token: Event | None = None,

@@ -6,8 +6,8 @@ from PySide6.QtCore import QPoint, Qt, Signal
 from PySide6.QtGui import QColor, QMouseEvent, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import QButtonGroup, QFrame, QGridLayout, QHBoxLayout, QLabel, QSizePolicy, QToolButton, QWidget
 
-from .domain import CubeState, FACE_DISPLAY, FACE_ORDER, FaceletState
-from .facelets import cube_state_to_facelets
+from ..core.domain import CubeState, FACE_DISPLAY, FACE_ORDER, FaceletState
+from ..core.facelets import cube_state_to_facelets
 
 
 FACE_COLORS = {

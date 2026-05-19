@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .domain import CubeState, FaceletState
-from .facelets import cube_state_to_facelets, facelets_to_cube_state
-from .human_actions import extract_move_notations
-from .playback import apply_playback_notation_to_facelets
+from ..core.domain import CubeState, FaceletState
+from ..core.facelets import cube_state_to_facelets, facelets_to_cube_state
+from ..core.playback import apply_playback_notation_to_facelets
+from ..human.actions import extract_move_notations
 
 
 F = 0

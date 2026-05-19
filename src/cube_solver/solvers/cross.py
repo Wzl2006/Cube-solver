@@ -4,10 +4,10 @@ from collections import deque
 from dataclasses import dataclass
 from functools import lru_cache
 
-from .cube import DB, DF, DL, DR, move_state
-from .domain import CubeState, Move, FACE_ORDER
-from .facelets import EDGE_FACELETS
-from .playback import apply_playback_step, build_playback_steps
+from ..core.cube import DB, DF, DL, DR, move_state
+from ..core.domain import CubeState, Move, FACE_ORDER
+from ..core.facelets import EDGE_FACELETS
+from ..core.playback import apply_playback_step, build_playback_steps
 
 
 TARGET_EDGES = (DR, DF, DL, DB)

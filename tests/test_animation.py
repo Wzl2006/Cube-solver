@@ -1,13 +1,13 @@
 from PySide6.QtCore import QObject
 
-from cube_solver.animation import AnimationController
-from cube_solver.cube import apply_moves, parse_scramble
-from cube_solver.domain import CubeState
-from cube_solver.facelets import cube_state_to_facelets
-from cube_solver.human_solver import solve_with_human_method
-from cube_solver.orientation import CubeOrientation, apply_orientation_to_center_stickers
-from cube_solver.domain import FaceletState
-from cube_solver.playback import apply_playback_notation_to_facelets, build_playback_steps
+from cube_solver.core.cube import apply_moves, parse_scramble
+from cube_solver.core.domain import CubeState
+from cube_solver.core.domain import FaceletState
+from cube_solver.core.facelets import cube_state_to_facelets
+from cube_solver.core.orientation import CubeOrientation, apply_orientation_to_center_stickers
+from cube_solver.core.playback import apply_playback_notation_to_facelets, build_playback_steps
+from cube_solver.human.solver import solve_with_human_method
+from cube_solver.rendering.animation import AnimationController
 
 
 def test_animation_play_range_stops_at_boundary(qtbot) -> None:

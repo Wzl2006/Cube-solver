@@ -4,10 +4,10 @@ from dataclasses import replace
 from functools import lru_cache
 from typing import Callable
 
-from .cross_solver import solve_cross
-from .domain import CubeState
-from .playback import apply_playback_step, build_playback_steps
-from .top_layer_id import build_oll_algorithm, build_pll_algorithm, identify_oll_case, identify_pll_case
+from ..core.domain import CubeState
+from ..core.playback import apply_playback_step, build_playback_steps
+from ..solvers.cross import solve_cross
+from ..solvers.top_layer_id import build_oll_algorithm, build_pll_algorithm, identify_oll_case, identify_pll_case
 
 
 BOTTOM_EDGE_POSITIONS = (4, 5, 6, 7)
@@ -191,7 +191,7 @@ def enrich_stage_metadata(
         if stage_key == "Cross":
             local_algorithm = solve_cross(pre_state)
         elif stage_key == "F2L":
-            from .f2l_solver import analyze_f2l
+            from ..solvers.f2l import analyze_f2l
 
             local_algorithm = analyze_f2l(pre_state)
         elif stage_key == "OLL":

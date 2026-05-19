@@ -1,6 +1,7 @@
 """Rubik's Cube desktop solver."""
 
-from .domain import CubeState, FaceletState, Move, SolutionStep
+__version__ = "1.1.0"
 
-__all__ = ["CubeState", "FaceletState", "Move", "SolutionStep"]
+from .core.domain import CubeState, FaceletState, Move, SolutionStep
 
+__all__ = ["__version__", "CubeState", "FaceletState", "Move", "SolutionStep"]

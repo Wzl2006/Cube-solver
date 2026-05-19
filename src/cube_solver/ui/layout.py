@@ -1,25 +1,28 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QGroupBox,
     QGridLayout,
     QHBoxLayout,
     QLabel,
     QListWidget,
+    QMenu,
     QPushButton,
-    QRadioButton,
     QSlider,
     QStatusBar,
+    QToolButton,
     QToolBar,
     QVBoxLayout,
     QWidget,
 )
 
-from ..animation import AnimationController
-from ..gl_widget import CubeOpenGLWidget
-from ..widgets import ColorCountWidget, ColorPaletteWidget, FaceletEditorWidget
+from ..rendering.animation import AnimationController
+from ..rendering.gl_widget import CubeOpenGLWidget
+from ..rendering.widgets import ColorCountWidget, ColorPaletteWidget, FaceletEditorWidget
 
 
 def build_main_window_ui(window) -> None:
@@ -28,15 +31,49 @@ def build_main_window_ui(window) -> None:
 
     toolbar = QToolBar("工具栏", window)
     window.addToolBar(toolbar)
-    window.action_new = toolbar.addAction("新建")
-    window.action_validate = toolbar.addAction("校验")
-    window.action_solve = toolbar.addAction("求解")
-    window.action_import_state = toolbar.addAction("导入状态")
-    window.action_import_state_file = toolbar.addAction("导入状态文件")
-    window.action_export_state_file = toolbar.addAction("导出状态文件")
-    window.action_export_solution_file = toolbar.addAction("导出解法文件")
-    window.action_apply_current = toolbar.addAction("应用当前步到 3D")
-    window.action_reset_view = toolbar.addAction("重置视角")
+    window.action_new = QAction("新建", window)
+    window.action_validate = QAction("校验", window)
+    window.action_solve = QAction("求解", window)
+    window.action_import_state = QAction("导入状态", window)
+    window.action_import_state_file = QAction("导入状态文件", window)
+    window.action_export_state_file = QAction("导出状态文件", window)
+    window.action_export_solution_file = QAction("导出解法文件", window)
+    window.action_apply_current = QAction("应用当前步到 3D", window)
+    window.action_reset_view = QAction("重置视角", window)
+    window.action_invalid_restore_solved = QAction("一键恢复已解", window)
+
+    window.primary_actions_button = QToolButton(window)
+    window.primary_actions_button.setText("常用操作")
+    window.primary_actions_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+    primary_menu = QMenu(window.primary_actions_button)
+    for action in (
+        window.action_new,
+        window.action_validate,
+        window.action_solve,
+        window.action_import_state,
+        window.action_import_state_file,
+        window.action_export_state_file,
+        window.action_export_solution_file,
+        window.action_apply_current,
+        window.action_reset_view,
+    ):
+        primary_menu.addAction(action)
+    window.primary_actions_button.setMenu(primary_menu)
+
+    window.invalid_examples_button = QToolButton(window)
+    window.invalid_examples_button.setText("非法示例")
+    window.invalid_examples_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+    invalid_menu = QMenu(window.invalid_examples_button)
+    window.invalid_actions = {}
+    for code, title, description in window.INVALID_EXAMPLES:
+        action = invalid_menu.addAction(title)
+        action.setToolTip(description)
+        window.invalid_actions[code] = action
+    invalid_menu.addSeparator()
+    invalid_menu.addAction(window.action_invalid_restore_solved)
+    window.invalid_examples_button.setMenu(invalid_menu)
+    toolbar.addWidget(window.primary_actions_button)
+    toolbar.addWidget(window.invalid_examples_button)
 
     central = QWidget(window)
     window.setCentralWidget(central)
@@ -46,7 +83,7 @@ def build_main_window_ui(window) -> None:
 
     left_panel = QWidget(window)
     left_layout = QVBoxLayout(left_panel)
-    left_layout.setSpacing(12)
+    left_layout.setSpacing(10)
     window.palette = ColorPaletteWidget(window)
     window.editor = FaceletEditorWidget(window)
     window.color_counts = ColorCountWidget(window)
@@ -60,8 +97,7 @@ def build_main_window_ui(window) -> None:
     window.scramble_label.setWordWrap(True)
     window.scramble_group = QGroupBox("打乱信息")
     scramble_layout = QVBoxLayout(window.scramble_group)
-    scramble_layout.setSpacing(8)
-    scramble_layout.addWidget(QLabel("当前 scramble"))
+    scramble_layout.setSpacing(6)
     scramble_layout.addWidget(window.scramble_label)
     scramble_actions = QHBoxLayout()
     scramble_actions.addWidget(window.button_copy_scramble)
@@ -73,56 +109,39 @@ def build_main_window_ui(window) -> None:
     left_actions.addWidget(window.button_clear)
     left_actions.addWidget(window.button_solved)
     left_actions.addWidget(window.button_random)
-
-    window.invalid_group = QGroupBox("非法示例面板")
-    invalid_layout = QVBoxLayout(window.invalid_group)
-    invalid_layout.setSpacing(8)
-    window.invalid_status_label = QLabel("当前示例: 无")
-    window.invalid_help_label = QLabel("说明: 点击下方按钮生成指定非法状态。")
-    window.invalid_help_label.setWordWrap(True)
-    invalid_layout.addWidget(window.invalid_status_label)
-    invalid_layout.addWidget(window.invalid_help_label)
-    window.invalid_buttons = {}
-    button_grid = QGridLayout()
-    button_grid.setHorizontalSpacing(8)
-    button_grid.setVerticalSpacing(8)
-    for index, (code, title, description) in enumerate(window.INVALID_EXAMPLES):
-        button = QPushButton(title)
-        button.setProperty("invalid_code", code)
-        button.setToolTip(description)
-        button_grid.addWidget(button, index // 2, index % 2)
-        window.invalid_buttons[code] = button
-    invalid_layout.addLayout(button_grid)
+    scramble_layout.addLayout(left_actions)
 
     window.history_group = QGroupBox("历史记录与最近状态")
     history_layout = QVBoxLayout(window.history_group)
-    history_layout.setSpacing(8)
+    history_layout.setSpacing(6)
     history_actions = QHBoxLayout()
     window.button_undo = QPushButton("撤销")
     window.button_redo = QPushButton("重做")
     history_actions.addWidget(window.button_undo)
     history_actions.addWidget(window.button_redo)
     history_layout.addLayout(history_actions)
-    history_layout.addWidget(QLabel("最近录入状态"))
+    history_layout.addWidget(QLabel("录入历史"))
     window.state_history_list = QListWidget(window)
-    window.state_history_list.setMaximumHeight(180)
+    window.state_history_list.setMaximumHeight(132)
     history_layout.addWidget(window.state_history_list)
     window.history_hint_label = QLabel("双击状态快照可恢复到当时的录入结果。")
     window.history_hint_label.setWordWrap(True)
     history_layout.addWidget(window.history_hint_label)
-    state_transfer_actions = QHBoxLayout()
+    state_transfer_actions = QGridLayout()
+    state_transfer_actions.setHorizontalSpacing(6)
+    state_transfer_actions.setVerticalSpacing(6)
     window.button_import_state = QPushButton("导入状态")
     window.button_export_state = QPushButton("导出当前状态")
     window.button_import_state_file = QPushButton("导入状态文件")
     window.button_export_state_file = QPushButton("导出状态文件")
-    state_transfer_actions.addWidget(window.button_import_state)
-    state_transfer_actions.addWidget(window.button_export_state)
-    state_transfer_actions.addWidget(window.button_import_state_file)
-    state_transfer_actions.addWidget(window.button_export_state_file)
+    state_transfer_actions.addWidget(window.button_import_state, 0, 0)
+    state_transfer_actions.addWidget(window.button_export_state, 0, 1)
+    state_transfer_actions.addWidget(window.button_import_state_file, 1, 0)
+    state_transfer_actions.addWidget(window.button_export_state_file, 1, 1)
     history_layout.addLayout(state_transfer_actions)
-    history_layout.addWidget(QLabel("最近求解结果"))
+    history_layout.addWidget(QLabel("求解历史"))
     window.solve_history_list = QListWidget(window)
-    window.solve_history_list.setMaximumHeight(120)
+    window.solve_history_list.setMaximumHeight(92)
     history_layout.addWidget(window.solve_history_list)
     solve_history_actions = QHBoxLayout()
     window.button_replay_history_solution = QPushButton("回看所选解法")
@@ -132,14 +151,32 @@ def build_main_window_ui(window) -> None:
     history_layout.addLayout(solve_history_actions)
     window.button_replay_history_solution.setEnabled(False)
     window.button_copy_history_solution.setEnabled(False)
+    history_layout.addWidget(QLabel("最近使用"))
+    window.recent_state_file_label = QLabel("最近状态文件: -")
+    window.recent_state_file_label.setWordWrap(True)
+    window.recent_scramble_label = QLabel("最近打乱: -")
+    window.recent_scramble_label.setWordWrap(True)
+    window.recent_export_state_file_label = QLabel("最近导出状态文件: -")
+    window.recent_export_state_file_label.setWordWrap(True)
+    window.recent_export_solution_file_label = QLabel("最近导出解法文件: -")
+    window.recent_export_solution_file_label.setWordWrap(True)
+    history_layout.addWidget(window.recent_state_file_label)
+    history_layout.addWidget(window.recent_scramble_label)
+    history_layout.addWidget(window.recent_export_state_file_label)
+    history_layout.addWidget(window.recent_export_solution_file_label)
+    recent_actions = QHBoxLayout()
+    window.button_reopen_recent_state_file = QPushButton("重开最近状态文件")
+    window.button_apply_recent_scramble = QPushButton("应用最近打乱")
+    recent_actions.addWidget(window.button_reopen_recent_state_file)
+    recent_actions.addWidget(window.button_apply_recent_scramble)
+    history_layout.addLayout(recent_actions)
+    window.button_reopen_recent_state_file.setEnabled(False)
+    window.button_apply_recent_scramble.setEnabled(False)
 
     left_layout.addWidget(QLabel("颜色计数"))
     left_layout.addWidget(window.color_counts)
-    left_layout.addLayout(left_actions)
     left_layout.addWidget(window.scramble_group)
-    left_layout.addWidget(window.invalid_group)
     left_layout.addWidget(window.history_group)
-    left_layout.addStretch(1)
 
     center_panel = QWidget(window)
     center_layout = QVBoxLayout(center_panel)
@@ -180,21 +217,45 @@ def build_main_window_ui(window) -> None:
     teaching_box = QGroupBox("教学展示")
     teaching_layout = QVBoxLayout(teaching_box)
     window.stage_title_label = QLabel("当前阶段: -")
+    window.terminology_help_button = QToolButton(window)
+    window.terminology_help_button.setText("术语?")
+    window.terminology_help_button.setAutoRaise(True)
+    window.terminology_help_button.setToolTip("当前没有可用术语说明。")
+    window.terminology_help_button.setEnabled(False)
     window.stage_case_label = QLabel("阶段识别: -")
     window.stage_goal_label = QLabel("阶段目标: -")
     window.stage_hint_label = QLabel("观察提示: -")
+    window.next_hint_title_label = QLabel("下一步提示: -")
+    window.next_hint_detail_label = QLabel("下一步说明: 请选择一步或直接开始播放。")
+    window.teaching_mode_checkbox = QCheckBox("开启单步讲解模式")
+    window.teaching_mode_checkbox.setChecked(True)
+    window.teaching_explanation_title_label = QLabel("单步讲解: -")
+    window.teaching_explanation_detail_label = QLabel("讲解内容: 开启后会随当前步骤或阶段给出更细的观察建议。")
+    window.stage_case_label.setWordWrap(True)
     window.stage_goal_label.setWordWrap(True)
     window.stage_hint_label.setWordWrap(True)
+    window.next_hint_title_label.setWordWrap(True)
+    window.next_hint_detail_label.setWordWrap(True)
+    window.teaching_explanation_title_label.setWordWrap(True)
+    window.teaching_explanation_detail_label.setWordWrap(True)
     window.button_play_current_stage = QPushButton("播放当前阶段")
     window.button_play_current_stage.setEnabled(False)
-    teaching_layout.addWidget(window.stage_title_label)
+    stage_header_layout = QHBoxLayout()
+    stage_header_layout.addWidget(window.stage_title_label, stretch=1)
+    stage_header_layout.addWidget(window.terminology_help_button, alignment=Qt.AlignmentFlag.AlignRight)
+    teaching_layout.addLayout(stage_header_layout)
     teaching_layout.addWidget(window.stage_case_label)
     teaching_layout.addWidget(window.stage_goal_label)
     teaching_layout.addWidget(window.stage_hint_label)
+    teaching_layout.addWidget(window.next_hint_title_label)
+    teaching_layout.addWidget(window.next_hint_detail_label)
+    teaching_layout.addWidget(window.teaching_mode_checkbox)
+    teaching_layout.addWidget(window.teaching_explanation_title_label)
+    teaching_layout.addWidget(window.teaching_explanation_detail_label)
     teaching_layout.addWidget(window.button_play_current_stage)
     window.step_list = QListWidget(window)
-    window.button_prev = QPushButton("上一步")
-    window.button_next = QPushButton("下一步")
+    window.button_prev = QPushButton("上一段")
+    window.button_next = QPushButton("下一段")
     window.button_play_pause = QPushButton("播放")
     window.button_stop = QPushButton("停止并复位")
     controls_a = QHBoxLayout()
@@ -204,15 +265,16 @@ def build_main_window_ui(window) -> None:
     controls_a.addWidget(window.button_stop)
     mode_box = QGroupBox("播放模式")
     mode_layout = QVBoxLayout(mode_box)
-    window.radio_continuous = QRadioButton("连续播放")
-    window.radio_step = QRadioButton("单步")
-    window.radio_continuous.setChecked(True)
-    mode_layout.addWidget(window.radio_continuous)
-    mode_layout.addWidget(window.radio_step)
+    window.playback_mode_combo = QComboBox(window)
+    window.playback_mode_combo.addItem("一镜到底", "continuous")
+    window.playback_mode_combo.addItem("全程分步", "step")
+    window.playback_mode_combo.addItem("循环当前模块", "loop-range")
+    mode_layout.addWidget(window.playback_mode_combo)
     window.speed_slider = QSlider(Qt.Orientation.Horizontal, window)
     window.speed_slider.setRange(25, 300)
     window.speed_slider.setValue(100)
-    right_layout.addWidget(info_box)
+    left_layout.addWidget(info_box)
+    left_layout.addStretch(1)
     right_layout.addWidget(teaching_box)
     right_layout.addWidget(QLabel("解法步骤"))
     right_layout.addWidget(window.step_list, stretch=1)

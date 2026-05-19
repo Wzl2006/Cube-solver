@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .domain import SolutionStep
-from .human_ir import HumanSolveStage
+from ..human.ir import HumanSolveStage
 
 
 @dataclass(frozen=True)

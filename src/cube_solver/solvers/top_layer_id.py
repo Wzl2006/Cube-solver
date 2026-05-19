@@ -3,16 +3,16 @@ from __future__ import annotations
 import csv
 from dataclasses import dataclass
 from functools import lru_cache
-from pathlib import Path
 
-from .domain import CubeState
-from .human_actions import extract_move_notations, normalize_algorithm_text
-from .playback import apply_playback_step, build_playback_steps
+from ..resources import resource_path
+from ..core.domain import CubeState
+from ..core.playback import apply_playback_step, build_playback_steps
+from ..human.actions import extract_move_notations, normalize_algorithm_text
 
 
 SIDE_FACE_ORDER = ("F", "R", "B", "L")
 SIDE_COLOR_INDEX = {"F": 0, "R": 1, "B": 2, "L": 3}
-REFERENCE_DATA_DIR = Path(__file__).resolve().parents[2] / "assets" / "human"
+REFERENCE_DATA_DIR = resource_path("assets", "human")
 
 
 @dataclass(frozen=True)
@@ -139,7 +139,7 @@ def _orientation_label(sequence: tuple[str, ...]) -> str:
 
 
 def _face_stickers(state: CubeState) -> dict[str, tuple[str, ...]]:
-    from .facelets import cube_state_to_facelets
+    from ..core.facelets import cube_state_to_facelets
 
     stickers = cube_state_to_facelets(state).stickers
     return {

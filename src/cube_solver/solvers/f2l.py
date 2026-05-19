@@ -4,10 +4,10 @@ from collections import deque
 from dataclasses import dataclass
 from functools import lru_cache
 
-from .cube import BL, BR, DBL, DFR, DLF, DRB, FL, FR
-from .domain import CubeState, Move
+from ..core.cube import BL, BR, DBL, DFR, DLF, DRB, FL, FR
+from ..core.domain import CubeState, Move
+from ..core.playback import apply_playback_step, build_playback_steps
 from .f2l_reference_port import solve_f2l_reference_partial
-from .playback import apply_playback_step, build_playback_steps
 
 
 TOP_CORNER_POSITIONS = (0, 1, 2, 3)

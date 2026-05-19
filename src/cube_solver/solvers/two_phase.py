@@ -9,7 +9,8 @@ from typing import Callable
 
 import numpy as np
 
-from .cube import (
+from ..resources import resource_path
+from ..core.cube import (
     BL,
     BR,
     DB,
@@ -42,7 +43,7 @@ from .cube import (
     set_ud_edge_perm,
     set_ud_slice,
 )
-from .domain import CubeState, Move, SolutionStep, build_solution_steps
+from ..core.domain import CubeState, Move, SolutionStep, build_solution_steps
 
 
 TWIST_SIZE = 3**7
@@ -65,7 +66,7 @@ PHASE2_MOVES = (
     Move.B2,
 )
 
-ASSET_DIR = Path(__file__).resolve().parents[2] / "assets" / "pruning"
+ASSET_DIR = resource_path("assets", "pruning")
 TABLE_FILE = ASSET_DIR / "two_phase_tables.npz"
 
 SOLVED_STATE = CubeState.solved()

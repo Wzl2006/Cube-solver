@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from cube_solver.domain import CubeState
-from cube_solver.cross_solver import solve_cross
-from cube_solver.f2l_reference_port import solve_f2l_reference_partial
-from cube_solver.human_stage_splitter import is_f2l_solved
-from cube_solver.playback import apply_playback_step, build_playback_steps
-from cube_solver.cube import apply_moves, parse_scramble
+from cube_solver.core.cube import apply_moves, parse_scramble
+from cube_solver.core.domain import CubeState
+from cube_solver.core.playback import apply_playback_step, build_playback_steps
+from cube_solver.human.stage_splitter import is_f2l_solved
+from cube_solver.solvers.cross import solve_cross
+from cube_solver.solvers.f2l_reference_port import solve_f2l_reference_partial
 
 
 def _apply(state: CubeState, notations: tuple[str, ...]) -> CubeState:

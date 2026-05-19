@@ -4,9 +4,9 @@ from collections.abc import Callable
 
 from PySide6.QtCore import QEasingCurve, QElapsedTimer, QObject, Qt, QTimer, Signal
 
-from .domain import CubeState
-from .orientation import CubeOrientation
-from .playback import PlaybackStep, apply_playback_step, invert_playback_step
+from ..core.domain import CubeState
+from ..core.orientation import CubeOrientation
+from ..core.playback import PlaybackStep, apply_playback_step, invert_playback_step
 
 
 class AnimationController(QObject):
@@ -198,7 +198,8 @@ class AnimationController(QObject):
             self.playbackFinished.emit()
             return
 
-        if self.is_playing and self.continuous_mode and self.current_index + 1 < len(self.steps):
+        in_play_range = self._play_range_end_exclusive is not None and self.current_index + 1 < self._play_range_end_exclusive
+        if self.is_playing and (in_play_range or self.continuous_mode) and self.current_index + 1 < len(self.steps):
             self._pending_action = self.step_forward
             QTimer.singleShot(int(self._pause_gap_ms), self._run_pending_action)
         else:

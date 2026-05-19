@@ -1,6 +1,6 @@
-from cube_solver.cube import apply_move, apply_moves, inverse_move, normalize_moves, parse_scramble, random_scramble
-from cube_solver.domain import CubeState, FaceletState, Move
-from cube_solver.facelets import (
+from cube_solver.core.cube import apply_move, apply_moves, inverse_move, normalize_moves, parse_scramble, random_scramble
+from cube_solver.core.domain import CubeState, FaceletState, Move
+from cube_solver.core.facelets import (
     CORNER_FACELETS,
     EDGE_FACELETS,
     cube_state_to_facelets,
@@ -8,7 +8,9 @@ from cube_solver.facelets import (
     facelets_to_string,
     string_to_facelets,
 )
-from cube_solver.validation import CubeValidator
+from cube_solver.services.state_io import StateIOError, load_facelets_from_file, save_facelets_to_file
+from cube_solver.services.status_service import build_validation_display
+from cube_solver.core.validation import CubeValidator
 
 
 def test_facelet_round_trip_solved() -> None:
@@ -97,3 +99,64 @@ def test_validator_reports_edge_flip_with_highlight() -> None:
     assert result.error_code == "edge-flip"
     assert result.highlight_indices == indices
     assert result.suggested_fix is not None
+
+
+def test_validation_display_includes_diagnosis_and_highlight_summary() -> None:
+    stickers = list(FaceletState.solved().stickers)
+    indices = CORNER_FACELETS[0]
+    colors = [stickers[index] for index in indices]
+    rotated = [colors[1], colors[2], colors[0]]
+    for index, color in zip(indices, rotated):
+        stickers[index] = color
+
+    result = CubeValidator.validate(FaceletState(tuple(stickers)))
+    validation_text, fix_text = build_validation_display(result)
+
+    assert "角块朝向非法" in validation_text
+    assert "判断倾向: 更像颜色顺序录反" in fix_text
+    assert "高亮位置:" in fix_text
+    assert "U9" in fix_text
+    assert "1. " in fix_text
+
+
+def test_validation_display_for_solved_state_mentions_no_error() -> None:
+    result = CubeValidator.validate(FaceletState.solved())
+    validation_text, fix_text = build_validation_display(result)
+
+    assert validation_text == "状态合法，可以求解。"
+    assert "没有检测到录入错误" in fix_text
+
+
+def test_state_file_load_rejects_invalid_utf8(tmp_path) -> None:
+    path = tmp_path / "bad_state.txt"
+    path.write_bytes(b"\xff\xfe\x00\x00")
+
+    try:
+        load_facelets_from_file(path)
+    except StateIOError as exc:
+        assert "UTF-8" in str(exc)
+    else:  # pragma: no cover
+        raise AssertionError("Expected invalid utf-8 state file to raise StateIOError")
+
+
+def test_state_file_load_rejects_invalid_content(tmp_path) -> None:
+    path = tmp_path / "bad_state.txt"
+    path.write_text("U" * 53, encoding="utf-8")
+
+    try:
+        load_facelets_from_file(path)
+    except StateIOError as exc:
+        assert "状态文件内容无效" in str(exc)
+        assert "54" in str(exc)
+    else:  # pragma: no cover
+        raise AssertionError("Expected invalid state content to raise StateIOError")
+
+
+def test_state_file_save_and_load_round_trip(tmp_path) -> None:
+    path = tmp_path / "cube_state.txt"
+    facelets = FaceletState.solved()
+
+    save_facelets_to_file(path, facelets)
+    loaded = load_facelets_from_file(path)
+
+    assert loaded == facelets

@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from cube_solver.domain import CubeState
-from cube_solver.playback import apply_playback_step, build_playback_steps
-from cube_solver.reference_cube import ReferenceCube, cube_state_to_reference_faces
+from cube_solver.core.domain import CubeState
+from cube_solver.core.playback import apply_playback_step, build_playback_steps
+from cube_solver.solvers.reference_cube import ReferenceCube, cube_state_to_reference_faces
 
 
 def _apply_playback(state: CubeState, notations: tuple[str, ...]) -> CubeState:

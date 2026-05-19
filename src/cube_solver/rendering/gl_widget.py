@@ -7,11 +7,11 @@ from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtGui import QColor, QFont, QMouseEvent, QPainter, QPainterPath, QPen, QPolygonF, QWheelEvent
 from PySide6.QtOpenGLWidgets import QOpenGLWidget
 
-from .domain import CubeState, FaceletState
-from .facelets import cube_state_to_facelets, facelet_index_for_position
-from .domain import FACE_DISPLAY
-from .orientation import CENTER_INDEX_BY_FACE, CubeOrientation, apply_orientation_to_center_stickers
-from .playback import PlaybackStep, get_playback_spec
+from ..core.domain import CubeState, FaceletState
+from ..core.domain import FACE_DISPLAY
+from ..core.facelets import cube_state_to_facelets, facelet_index_for_position
+from ..core.orientation import CENTER_INDEX_BY_FACE, CubeOrientation, apply_orientation_to_center_stickers
+from ..core.playback import PlaybackStep, get_playback_spec
 from .widgets import FACE_COLORS
 
 

@@ -1,6 +1,6 @@
-from cube_solver.cube import apply_moves, random_scramble
-from cube_solver.domain import CubeState, Move
-from cube_solver.solver import TwoPhaseSolver
+from cube_solver.core.cube import apply_moves, random_scramble
+from cube_solver.core.domain import CubeState, Move
+from cube_solver.solvers.two_phase import TwoPhaseSolver
 
 
 def test_solver_returns_empty_for_solved() -> None:

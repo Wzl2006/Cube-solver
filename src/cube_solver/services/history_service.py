@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..domain import FaceletState
+from ..core.domain import FaceletState
 
 
 @dataclass(frozen=True)

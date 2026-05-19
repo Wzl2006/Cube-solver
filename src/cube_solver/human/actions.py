@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 
-from .playback import is_playback_notation_supported
+from ..core.playback import is_playback_notation_supported
 
 
 MOVE_TOKEN_PATTERN = re.compile(r"(?<![A-Za-z])([URFDLBMESxyzurfdlb](?:2'?|'?)?)(?![A-Za-z])")

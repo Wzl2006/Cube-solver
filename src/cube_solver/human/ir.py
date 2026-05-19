@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .domain import CubeState
-from .playback import PlaybackStep, build_playback_steps
+from ..core.domain import CubeState
+from ..core.playback import PlaybackStep, build_playback_steps
 
 
 @dataclass(frozen=True)
@@ -66,6 +66,8 @@ class HumanSolveStage:
     goal_zh: str = ""
     case_id: str | None = None
     recognition_hint: str = ""
+    recognition_basis_zh: str = ""
+    terminology_hint_zh: str = ""
     teaching_tags: tuple[str, ...] = ()
     case_tags: tuple[str, ...] = ()
     start_step: int = 0
@@ -183,6 +185,14 @@ class HumanSolveStage:
         if self.case_id:
             return self.case_id
         return "通用阶段"
+
+    @property
+    def display_recognition_basis(self) -> str:
+        return self.recognition_basis_zh or self.recognition_hint or "先观察当前局面最明显的结构特征。"
+
+    @property
+    def display_terminology_hint(self) -> str:
+        return self.terminology_hint_zh or ""
 
 
 @dataclass(frozen=True)

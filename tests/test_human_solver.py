@@ -1,18 +1,18 @@
-from cube_solver.domain import CubeState
-from cube_solver.f2l_solver import analyze_f2l, solve_f2l
-from cube_solver.human_solver import (
+from cube_solver.core.domain import CubeState
+from cube_solver.core.playback import apply_playback_step, build_playback_steps
+from cube_solver.human.actions import extract_move_notations, normalize_algorithm_text
+from cube_solver.human.solver import (
     HumanAlgorithmLine,
     HumanMoveToken,
     _convert_tokens_to_playback_moves,
     solve_with_human_method,
 )
-from cube_solver.cross_solver import cross_key, solve_cross
-from cube_solver.human_actions import extract_move_notations, normalize_algorithm_text
-from cube_solver.human_stage_splitter import is_cross_solved, is_f2l_solved, is_oll_solved
-from cube_solver.human_stage_splitter import is_pll_solved, state_matches_under_rotation
-from cube_solver.top_layer_id import build_oll_algorithm, build_pll_algorithm, identify_oll_case, identify_pll_case
-from cube_solver.top_layer_id import _oll_cases_by_pattern, _pll_cases_by_pattern
-from cube_solver.playback import apply_playback_step, build_playback_steps
+from cube_solver.human.stage_splitter import is_cross_solved, is_f2l_solved, is_oll_solved
+from cube_solver.human.stage_splitter import is_pll_solved, state_matches_under_rotation
+from cube_solver.solvers.cross import cross_key, solve_cross
+from cube_solver.solvers.f2l import analyze_f2l, solve_f2l
+from cube_solver.solvers.top_layer_id import build_oll_algorithm, build_pll_algorithm, identify_oll_case, identify_pll_case
+from cube_solver.solvers.top_layer_id import _oll_cases_by_pattern, _pll_cases_by_pattern
 
 
 def test_human_solver_returns_cfop_stages_for_solved_cube() -> None:
@@ -77,7 +77,7 @@ def test_y_rotation_tokens_are_remapped_into_basic_moves() -> None:
 
 
 def test_human_solver_known_scramble_keeps_only_wide_moves_unsupported() -> None:
-    from cube_solver.cube import apply_moves, parse_scramble
+    from cube_solver.core.cube import apply_moves, parse_scramble
 
     scramble = "U R2 F B R B2 R U2 L B2 R U' D' R2 F R' L B2 U2 F2"
     state = apply_moves(CubeState.solved(), parse_scramble(scramble))
@@ -101,7 +101,7 @@ def test_playback_supports_wide_and_slice_moves() -> None:
 
 
 def test_human_ir_exposes_unified_playback_steps_for_scramble() -> None:
-    from cube_solver.cube import apply_moves, parse_scramble
+    from cube_solver.core.cube import apply_moves, parse_scramble
 
     scramble = "U R2 F B R B2 R U2 L B2 R U' D' R2 F R' L B2 U2 F2"
     state = apply_moves(CubeState.solved(), parse_scramble(scramble))
@@ -146,7 +146,7 @@ def test_top_layer_case_tables_are_loaded() -> None:
 
 
 def test_top_layer_identifiers_return_known_cases_from_reference_algorithms() -> None:
-    from cube_solver.playback import apply_playback_step, build_playback_steps
+    from cube_solver.core.playback import apply_playback_step, build_playback_steps
 
     oll_state = CubeState.solved()
     for step in build_playback_steps(["R", "U", "R'", "U", "R", "U2", "R'"]):
@@ -178,7 +178,7 @@ def test_local_cross_solver_solves_scrambled_cross() -> None:
 
 
 def test_local_cross_is_not_longer_than_reference_for_known_scrambles() -> None:
-    from cube_solver.cube import apply_moves, parse_scramble
+    from cube_solver.core.cube import apply_moves, parse_scramble
 
     scrambles = (
         "U R2 F B R B2 R U2 L B2 R U' D' R2 F R' L B2 U2 F2",
@@ -324,7 +324,7 @@ def test_local_human_solver_uses_local_f2l_substeps() -> None:
 
 
 def test_local_human_solver_keeps_local_chain_for_known_scramble() -> None:
-    from cube_solver.cube import apply_moves, random_scramble
+    from cube_solver.core.cube import apply_moves, random_scramble
 
     scramble = random_scramble(length=25, seed=0)
     state = apply_moves(CubeState.solved(), scramble)
